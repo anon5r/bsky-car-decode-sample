@@ -1,7 +1,15 @@
 <?php
 require_once '../vendor/autoload.php';
 
-$username = $_POST['username'];
+use Anon5r\AtprotoCar\CarReader;
+
+$username = $_POST['username'] ?? null;
+
+if (!$username) {
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['error' => 'No username provided']);
+    exit;
+}
 
 $client = new \GuzzleHttp\Client;
 try {
@@ -9,33 +17,65 @@ try {
     $did = resolveHandle($client, $username);
     // detect personal data server
     $pds = detectPDS($client, $did);
-    // remove directory if exists
-    removeDirectory($did);
     
     // get car file as stream
     $stream = getRepoAsStream($client, $pds, $did);
-    $filepath = sprintf('%s.car', tempnam('.', 'repo_'));
-    if (file_exists($filepath))
-        unlink($filepath);
-    // save stream to file
+    $filepath = tempnam(sys_get_temp_dir(), 'repo_') . '.car';
     file_put_contents($filepath, $stream);
     
-    // unpack car file by gosky
-    $cmd =  sprintf('gosky car unpack %s', $filepath);
-    exec($cmd, $output, $return_var);
-    // remove car file
+    // parse car file
+    $reader = new CarReader($filepath);
+    $headerRoots = $reader->getHeader()['roots'] ?? [];
+    
+    $posts = [];
+    $profile = null;
+    $commit = null;
+
+    foreach ($reader->readBlocks() as $block) {
+        // Check if this block is the commit (root)
+        // We use strict comparison for binary strings
+        if (in_array($block['cid'], $headerRoots, true)) {
+             try {
+                 $commit = $reader->decode($block['data']);
+             } catch (\Exception $e) {}
+        }
+        
+        try {
+            $data = $reader->decode($block['data']);
+            if (is_array($data) && isset($data['$type'])) {
+                if ($data['$type'] === 'app.bsky.feed.post') {
+                    if (isset($data['createdAt'])) {
+                        $posts[$data['createdAt']] = $data;
+                    }
+                } elseif ($data['$type'] === 'app.bsky.actor.profile') {
+                    $profile = $data;
+                }
+            }
+        } catch (\Exception $e) {
+            continue;
+        }
+    }
+    
+    // sort posts
+    krsort($posts);
+    $posts = array_values($posts);
+    
+    $output = [
+        'posts' => $posts,
+        'profile' => $profile,
+        '_commit' => $commit
+    ];
+    
     if (file_exists($filepath))
         unlink($filepath);
     
-    // output posts
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(outputPosts($did));
+    echo json_encode($output);
     
-    // cleanup
-    removeDirectory($did);
-    
-} catch (\Guzzle\Common\Exception\RuntimeException $e) {
-    echo $e->getMessage();
+} catch (\Throwable $e) {
+    header('Content-Type: application/json; charset=utf-8');
+    http_response_code(500);
+    echo json_encode(['error' => $e->getMessage()]);
 }
 
 /**
@@ -43,7 +83,7 @@ try {
  * @param \GuzzleHttp\Client $client
  * @param $username
  * @return mixed
- * @throws \GuzzleHttp\Exception\GuzzleException
+ * @throws \Exception
  */
 function resolveHandle(\GuzzleHttp\Client $client, $username) {
     $response = $client->request('GET',
@@ -51,7 +91,7 @@ function resolveHandle(\GuzzleHttp\Client $client, $username) {
         ['query' => ['handle' => $username]]
     );
     if ($response->getStatusCode() !== 200)
-        throw new \Guzzle\Common\Exception\RuntimeException('Failed to resolve handle');
+        throw new \RuntimeException('Failed to resolve handle');
     
     $data = json_decode($response->getBody());
     
@@ -63,7 +103,7 @@ function resolveHandle(\GuzzleHttp\Client $client, $username) {
  * @param \GuzzleHttp\Client $client
  * @param $did
  * @return null
- * @throws \GuzzleHttp\Exception\GuzzleException
+ * @throws \Exception
  */
 function detectPDS(\GuzzleHttp\Client $client, $did) {
     $response = $client->request('GET',
@@ -81,7 +121,7 @@ function detectPDS(\GuzzleHttp\Client $client, $did) {
  * @param $pds
  * @param $did
  * @return string
- * @throws \GuzzleHttp\Exception\GuzzleException
+ * @throws \Exception
  */
 function getRepoAsStream(\GuzzleHttp\Client $client, $pds, $did) {
     $response = $client->request('GET',
@@ -89,61 +129,4 @@ function getRepoAsStream(\GuzzleHttp\Client $client, $pds, $did) {
         ['query' => ['did' => $did]]);
     $stream = $response->getBody();
     return $stream->getContents();
-}
-
-/**
- * ディレクトリを削除する
- * @param string $dir 削除するディレクトリのパス
- * @return void
- */
-function removeDirectory($dir) {
-    if (is_dir($dir)) {
-        $files = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST
-        );
-        
-        foreach ($files as $fileinfo) {
-            $rmfunc = ($fileinfo->isDir() ? 'rmdir' : 'unlink');
-            $rmfunc($fileinfo->getRealPath());
-        }
-        
-        rmdir($dir);
-    }
-}
-
-/**
- * Retrieves the posts from a directory.
- *
- * @param string $did The directory path.
- * @return array An array of post objects.
- * @throws \RuntimeException When the directory does not exist.
- */
-function outputPosts($did)
-{
-    if (!is_dir($did))
-        throw new  \RuntimeException('Directory does not exist.');
-    
-    $files = new DirectoryIterator("$did/app.bsky.feed.post");
-    $posts = [];
-    foreach ($files as $file) {
-        if ($file->isFile() && $file->getExtension() === 'json') {
-            $content = file_get_contents($file->getRealPath());
-            $json = json_decode($content, true);
-            $posts[$json['createdAt']] = $json;
-        }
-    }
-    // sort by createdAt
-    krsort($posts);
-    $posts = array_values($posts);
-    $output['posts'] = $posts;
-    // parse profile/self.json
-    $profile = json_decode(file_get_contents("$did/app.bsky.actor.profile/self.json"));
-    $output['profile'] = $profile;
-    
-    // parse _commit.json
-    $_commit = json_decode(file_get_contents("$did/_commit.json"));
-    $output['_commit'] = $_commit;
-    
-    return $output;
 }

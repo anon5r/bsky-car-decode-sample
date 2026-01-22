@@ -1,6 +1,15 @@
 {
+    "repositories": [
+        {
+            "type": "path",
+            "url": "library/atproto-car"
+        }
+    ],
     "require": {
         "guzzlehttp/guzzle": "^7.8",
-        "ext-json": "*"
-    }
+        "ext-json": "*",
+        "anon5r/atproto-car": "*"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
 }

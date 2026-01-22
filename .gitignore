@@ -2,3 +2,5 @@
 /public/repo_*
 /public/did:plc:*
 /.composer
+/.idea
+.qodo

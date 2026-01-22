@@ -1,0 +1,15 @@
+{
+    "name": "anon5r/atproto-car",
+    "description": "A PHP library to parse and extract ATProtocol CAR files",
+    "type": "library",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Anon5r\\AtprotoCar\\": "src/"
+        }
+    },
+    "require": {
+        "php": "^8.1",
+        "spomky-labs/cbor-php": "^3.2"
+    }
+}
