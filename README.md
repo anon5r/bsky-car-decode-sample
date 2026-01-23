@@ -5,9 +5,9 @@ A tool to fetch and parse ATProtocol CAR files in PHP and extract post data.
 
 ## 概要 / Overview
 
-このツールは、指定されたハンドルからATProtocolリポジトリ（CARファイル）を取得し、PHPネイティブ実装でデコードして投稿一覧を返します。以前のバージョンではDockerと`gosky`に依存していましたが、現在は純粋なPHP実装（`anon5r/atproto-car`パッケージ）で動作します。
+このツールは、指定されたハンドルからATProtocolリポジトリ（CARファイル）を取得し、PHPネイティブ実装でデコードして投稿一覧を返します。純粋なPHP実装（`anon5r/atproto-car`パッケージ）で動作します。
 
-This tool fetches an ATProtocol repository (CAR file) for a given handle, decodes it using a native PHP implementation, and returns a list of posts. While previous versions relied on Docker and `gosky`, it now operates with a pure PHP implementation via the `anon5r/atproto-car` package.
+This tool fetches an ATProtocol repository (CAR file) for a given handle, decodes it using a native PHP implementation, and returns a list of posts. It now operates with a pure PHP implementation via the `anon5r/atproto-car` package.
 
 ## 使い方 / Usage
 
