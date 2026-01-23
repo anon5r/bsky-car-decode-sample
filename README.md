@@ -1,48 +1,47 @@
 # php-car-decoder
 
-ATProtocolのCARファイルをPHPで取得・解析し、投稿データを抽出するツールです。  
+[🇯🇵 日本語 (Japanese)](README.ja.md)
+
 A tool to fetch and parse ATProtocol CAR files in PHP and extract post data.
 
-## 概要 / Overview
+## Overview
 
-このツールは、指定されたハンドルからATProtocolリポジトリ（CARファイル）を取得し、PHPネイティブ実装でデコードして投稿一覧を返します。純粋なPHP実装（`anon5r/atproto-car`パッケージ）で動作します。
+This tool fetches an ATProtocol repository (CAR file) for a given handle, decodes it using a native PHP implementation, and returns a list of posts. While previous versions relied on Docker and `gosky`, it now operates with a pure PHP implementation via the `anon5r/atproto-car` package.
 
-This tool fetches an ATProtocol repository (CAR file) for a given handle, decodes it using a native PHP implementation, and returns a list of posts. It now operates with a pure PHP implementation via the `anon5r/atproto-car` package.
+## Usage
 
-## 使い方 / Usage
-
-### セットアップ / Setup
+### Setup
 
 ```bash
 composer install
 ```
 
-### 実行 / Running
+### Running
 
-#### Webインターフェース / Web Interface
-`public/index.html` をブラウザで開き、ハンドルを入力してください。  
+#### Web Interface
 Open `public/index.html` in your browser and enter a handle.
 
-#### PHPサーバーでの起動例 / Example with PHP built-in server
+#### Example with PHP built-in server
 ```bash
 php -S localhost:8000 -t public
 ```
 
-## ライブラリの使用方法 / Using the Library
+Then access `http://localhost:8000/index.html`.
 
-`library/atproto-car` は独立したパッケージとして利用可能です。  
-`library/atproto-car` is available as a standalone package.
+## Using the Library
+
+`library/atproto-car` is available as a standalone package for parsing CAR files.
 
 ```php
 use Anon5r\AtprotoCar\CarReader;
 
 $reader = new CarReader('path/to/repo.car');
 foreach ($reader->readBlocks() as $block) {
-    // CIDとデータを取得 / Get CID and raw data
+    // Get CID and raw data
     $cid = $block['cid'];
     $rawData = $block['data'];
     
-    // CBORデコード / Decode CBOR
+    // Decode CBOR
     try {
         $decoded = $reader->decode($rawData);
         print_r($decoded);
@@ -52,15 +51,15 @@ foreach ($reader->readBlocks() as $block) {
 }
 ```
 
-## 仕組み / How it works
+## How it works
 
-1. **ハンドル解決 / Handle Resolution**: `com.atproto.identity.resolveHandle` を使用してDIDを取得。
-2. **PDS検出 / PDS Discovery**: PLCディレクトリ等からPDSエンドポイントを特定。
-3. **データ取得 / Data Fetching**: `com.atproto.sync.getRepo` を使用してCARバイナリを取得。
-4. **解析 / Parsing**: `anon5r/atproto-car` (PHP実装) を使用してCARファイルをブロック単位で解析。
-5. **デコード / Decoding**: `spomky-labs/cbor-php` をベースにDAG-CBORデータをデコード。
-6. **抽出 / Extraction**: `app.bsky.feed.post` 型のデータを抽出し、JSONとして返却。
+1. **Handle Resolution**: Resolves the handle to a DID using `com.atproto.identity.resolveHandle`.
+2. **PDS Discovery**: Identifies the PDS endpoint from the PLC directory.
+3. **Data Fetching**: Downloads the CAR binary using `com.atproto.sync.getRepo`.
+4. **Parsing**: Parses the CAR file block-by-block using `anon5r/atproto-car` (PHP implementation).
+5. **Decoding**: Decodes DAG-CBOR data based on `spomky-labs/cbor-php`.
+6. **Extraction**: Extracts data of type `app.bsky.feed.post` and returns it as JSON.
 
-## ライセンス / License
+## License
 
 MIT
