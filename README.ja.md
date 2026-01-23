@@ -28,6 +28,16 @@ php -S localhost:8000 -t public
 
 起動後、 `http://localhost:8000/index.html` にアクセスしてください。
 
+#### Dockerでの検証
+Dockerを使用して動作検証を行うことも可能です。
+
+```bash
+docker compose up -d --build
+docker compose exec php-app composer install
+```
+
+起動後、 `http://localhost:8300` にアクセスしてください。
+
 ## ライブラリの使用方法
 
 `library/atproto-car` は独立したパッケージとして利用可能です。

@@ -28,6 +28,16 @@ php -S localhost:8000 -t public
 
 Then access `http://localhost:8000/index.html`.
 
+#### Validation with Docker
+You can also verify the operation using Docker.
+
+```bash
+docker compose up -d --build
+docker compose exec php-app composer install
+```
+
+Then access `http://localhost:8300`.
+
 ## Using the Library
 
 `library/atproto-car` is available as a standalone package for parsing CAR files.
